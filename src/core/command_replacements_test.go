@@ -105,7 +105,7 @@ func TestAmpersandReplacement(t *testing.T) {
 func TestToolReplacement(t *testing.T) {
 	target2 := makeTarget2("//path/to:target2", "blah", nil)
 	target1 := makeTarget2("//path/to:target1", "$(location //path/to:target2)", target2)
-	target1.Tools = append(target1.Tools, target2.Label)
+	target1.tools = append(target1.tools, target2.Label)
 
 	wd, _ := os.Getwd()
 	expected := quote(filepath.Join(wd, "plz-out/gen/path/to/target2.py"))
@@ -116,7 +116,7 @@ func TestToolReplacement(t *testing.T) {
 func TestToolReplacementSubrepo(t *testing.T) {
 	target2 := makeTarget2("///subrepo//path/to:target2", "blah", nil)
 	target1 := makeTarget2("///subrepo//path/to:target1", "$(location //path/to:target2)", target2)
-	target1.Tools = append(target1.Tools, target2.Label)
+	target1.tools = append(target1.tools, target2.Label)
 
 	wd, _ := os.Getwd()
 	expected := quote(filepath.Join(wd, "plz-out/gen/subrepo/path/to/target2.py"))
@@ -148,7 +148,7 @@ func TestToolDirReplacement(t *testing.T) {
 	target2 := makeTarget2("//path/to:target2", "blah", nil)
 	target2.AddOutput("blah2.txt")
 	target1 := makeTarget2("//path/to:target1", "$(dir //path/to:target2)", target2)
-	target1.Tools = append(target1.Tools, target2.Label)
+	target1.tools = append(target1.tools, target2.Label)
 
 	wd, _ := os.Getwd()
 	expected := quote(filepath.Join(wd, "plz-out/gen/path/to"))
@@ -188,7 +188,7 @@ func TestWorkerReplacement(t *testing.T) {
 	tool := makeTarget2("//path/to:target2", "", nil)
 	tool.IsBinary = true
 	target := makeTarget2("//path/to:target", "$(worker //path/to:target2) --some_arg", tool)
-	target.Tools = append(target.Tools, tool.Label)
+	target.tools = append(target.tools, tool.Label)
 	worker, remoteArgs, localCmd, err := WorkerCommandAndArgs(state, target)
 	assert.NoError(t, err)
 	assert.Equal(t, wd+"/plz-out/bin/path/to/target2.py", worker)
@@ -198,7 +198,7 @@ func TestWorkerReplacement(t *testing.T) {
 
 func TestSystemWorkerReplacement(t *testing.T) {
 	target := makeTarget2("//path/to:target", "$(worker /usr/bin/javac) --some_arg", nil)
-	target.Tools = append(target.Tools, SystemFileLabel{Path: "/usr/bin/javac"})
+	target.tools = append(target.tools, SystemFileLabel{Path: "/usr/bin/javac"})
 	worker, remoteArgs, localCmd, err := WorkerCommandAndArgs(state, target)
 	assert.NoError(t, err)
 	assert.Equal(t, "/usr/bin/javac", worker)
@@ -210,7 +210,7 @@ func TestLocalCommandWorker(t *testing.T) {
 	tool := makeTarget2("//path/to:target2", "", nil)
 	tool.IsBinary = true
 	target := makeTarget2("//path/to:target", "$(worker //path/to:target2) --some_arg && find . | xargs rm && echo hello", tool)
-	target.Tools = append(target.Tools, tool.Label)
+	target.tools = append(target.tools, tool.Label)
 	worker, remoteArgs, localCmd, err := WorkerCommandAndArgs(state, target)
 	assert.NoError(t, err)
 	assert.Equal(t, wd+"/plz-out/bin/path/to/target2.py", worker)
@@ -222,7 +222,7 @@ func TestWorkerCommandAndArgsMustComeFirst(t *testing.T) {
 	tool := makeTarget2("//path/to:target2", "", nil)
 	tool.IsBinary = true
 	target := makeTarget2("//path/to:target", "something something $(worker javac)", tool)
-	target.Tools = append(target.Tools, tool.Label)
+	target.tools = append(target.tools, tool.Label)
 	assert.Panics(t, func() { WorkerCommandAndArgs(state, target) })
 }
 

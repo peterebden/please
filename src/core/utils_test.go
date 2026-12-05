@@ -173,7 +173,7 @@ func makeTarget4(graph *BuildGraph, label string, deps ...string) *BuildTarget {
 		t := graph.TargetOrDie(ParseBuildLabel(dep, ""))
 		target.AddDependency(t.Label)
 	}
-	target.Sources = append(target.Sources, FileLabel{
+	target.sources = append(target.sources, FileLabel{
 		File:    target.Label.Name + ".go",
 		Package: target.Label.PackageName,
 	})

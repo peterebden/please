@@ -161,11 +161,31 @@ func specialFields() specialFieldsMap {
 			}
 			return target.AllTestTools()
 		},
+		"cmd": func(target *core.BuildTarget) interface{} {
+			if cmds := target.Commands(); len(cmds) > 0 {
+				return cmds
+			}
+			return target.Command
+		},
+		"test_cmd": func(target *core.BuildTarget) interface{} {
+			if cmds := target.TestCommands(); len(cmds) > 0 {
+				return cmds
+			} else if target.Test != nil {
+				return target.Test.Command
+			}
+			return ""
+		},
+		"srcs": func(target *core.BuildTarget) interface{} {
+			if srcs := target.NamedSources(); len(srcs) > 0 {
+				return srcs
+			}
+			return target.AllSources()
+		},
 		"data": func(target *core.BuildTarget) interface{} {
-			if data := target.NamedData; len(data) > 0 {
+			if data := target.NamedData(); len(data) > 0 {
 				return data
 			}
-			return target.Data
+			return target.AllData()
 		},
 		"outs": func(target *core.BuildTarget) interface{} {
 			if namedOuts := target.DeclaredNamedOutputs(); len(namedOuts) > 0 {

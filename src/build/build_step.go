@@ -106,8 +106,9 @@ func validateBuildTargetBeforeBuild(state *core.BuildState, target *core.BuildTa
 }
 
 func findFilegroupSourcesWithTmpDir(target *core.BuildTarget) []core.BuildLabel {
-	srcs := make([]core.BuildLabel, 0, len(target.Sources))
-	for _, src := range target.Sources {
+	inputs := target.AllSources()
+	srcs := make([]core.BuildLabel, 0, len(inputs))
+	for _, src := range inputs {
 		if l, ok := src.Label(); ok {
 			srcs = append(srcs, l)
 		}
@@ -1079,7 +1080,7 @@ func fetchRemoteFile(state *core.BuildState, target *core.BuildTarget) error {
 		return err
 	}
 	var err error
-	for _, src := range target.Sources {
+	for _, src := range target.AllSources() {
 		if e := fetchOneRemoteFile(state, target, src.String()); e != nil {
 			err = multierror.Append(err, e)
 			audit.WriteRemoteFile(target.Label.Name, src.String(), false, err.Error())

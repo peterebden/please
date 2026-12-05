@@ -62,7 +62,7 @@ type TestFields struct {
 	// Shell command to run for test targets.
 	Command string `name:"test_cmd"`
 	// Per-configuration test commands to run.
-	Commands map[string]string `name:"test_cmd"`
+	commands map[string]string `name:"test_cmd"`
 	// The results of this test target, if it is one.
 	Results *TestSuite `print:"false"`
 	// Like tools but available to the test_cmd instead
@@ -120,13 +120,13 @@ type BuildTarget struct {
 	// List of build target patterns that can use this build target.
 	Visibility []BuildLabel
 	// Source files of this rule. Can refer to build rules themselves.
-	Sources []BuildInput `name:"srcs"`
+	sources []BuildInput `name:"srcs"`
 	// Named source files of this rule; as above but identified by name.
-	NamedSources map[string][]BuildInput `name:"srcs"`
+	namedSources map[string][]BuildInput `name:"srcs"`
 	// Data files of this rule. Similar to sources but used at runtime, typically by tests.
-	Data []BuildInput `name:"data"`
+	data []BuildInput `name:"data"`
 	// Data files of this rule by name.
-	NamedData map[string][]BuildInput `name:"data"`
+	namedData map[string][]BuildInput `name:"data"`
 	// Output files of this rule. All are paths relative to this package.
 	outputs []string `name:"outs" hide:"filegroup"`
 	// Named output subsets of this rule. All are paths relative to this package but can be
@@ -141,7 +141,7 @@ type BuildTarget struct {
 	// Shell command to run.
 	Command string `name:"cmd" hide:"filegroup"`
 	// Per-configuration shell commands to run.
-	Commands map[string]string `name:"cmd" hide:"filegroup"`
+	commands map[string]string `name:"cmd" hide:"filegroup"`
 	// Test related fields.
 	Test *TestFields `name:"test"`
 	// Debug related fields.
@@ -176,7 +176,7 @@ type BuildTarget struct {
 	RuleHash []byte `name:"exported_deps"` // bit of a hack to call this exported_deps...
 	// Tools that this rule will use, ie. other rules that it may use at build time which are not
 	// copied into its source directory.
-	Tools []BuildInput
+	tools []BuildInput
 	// Named tools, similar to named sources.
 	namedTools map[string][]BuildInput `name:"tools"`
 	// Target-specific environment passthroughs.
@@ -529,7 +529,7 @@ func (target *BuildTarget) SourceLocalPaths(graph *BuildGraph, source BuildInput
 type buildPathsFunc func(BuildInput, *BuildGraph) []string
 
 func (target *BuildTarget) allSourcePaths(graph *BuildGraph, full buildPathsFunc) []string {
-	ret := make([]string, 0, len(target.Sources))
+	ret := make([]string, 0, len(target.sources))
 	for _, source := range target.AllSources() {
 		ret = append(ret, target.sourcePaths(graph, source, full)...)
 	}
@@ -541,8 +541,8 @@ func (target *BuildTarget) allSourcePaths(graph *BuildGraph, full buildPathsFunc
 // The URLs will have any embedded environment variables expanded according to the given config.
 func (target *BuildTarget) AllURLs(state *BuildState) []string {
 	env := GeneralBuildEnvironment(state)
-	ret := make([]string, len(target.Sources))
-	for i, s := range target.Sources {
+	ret := make([]string, len(target.sources))
+	for i, s := range target.sources {
 		ret[i] = os.Expand(string(s.(URLLabel)), env.ReplaceEnvironment)
 	}
 	return ret
@@ -833,10 +833,15 @@ func (target *BuildTarget) DeclaredOutputNames() []string {
 	return ret
 }
 
+// NamedSources returns the named sources of this target.
+func (target *BuildTarget) NamedSources() map[string][]BuildInput {
+	return target.namedSources
+}
+
 // DeclaredNamedSources returns the named sources from this target's original declaration.
 func (target *BuildTarget) DeclaredNamedSources() map[string][]string {
-	ret := make(map[string][]string, len(target.NamedSources))
-	for k, v := range target.NamedSources {
+	ret := make(map[string][]string, len(target.namedSources))
+	for k, v := range target.namedSources {
 		ret[k] = make([]string, len(v))
 		for i, bi := range v {
 			ret[k][i] = bi.String()
@@ -848,8 +853,8 @@ func (target *BuildTarget) DeclaredNamedSources() map[string][]string {
 // DeclaredSourceNames is a convenience function to return the names of the declared
 // sources in a consistent order.
 func (target *BuildTarget) DeclaredSourceNames() []string {
-	ret := make([]string, 0, len(target.NamedSources))
-	for name := range target.NamedSources {
+	ret := make([]string, 0, len(target.namedSources))
+	for name := range target.namedSources {
 		ret = append(ret, name)
 	}
 	sort.Strings(ret)
@@ -942,10 +947,10 @@ func (target *BuildTarget) AllOutputs(graph *BuildGraph) []string {
 // If the name is not declared by this rule it panics.
 func (target *BuildTarget) NamedOutputs(graph *BuildGraph, name string) []string {
 	if target.IsFilegroup {
-		if target.NamedSources == nil {
+		if target.namedSources == nil {
 			return nil
 		}
-		if srcs, present := target.NamedSources[name]; present {
+		if srcs, present := target.namedSources[name]; present {
 			return target.filegroupOutputs(graph, srcs)
 		}
 		return nil
@@ -1354,7 +1359,7 @@ func (target *BuildTarget) HashLastModified() bool {
 
 // AddSource adds a source to the build target, deduplicating against existing entries.
 func (target *BuildTarget) AddSource(source BuildInput) {
-	target.Sources = target.addSource(target.Sources, source)
+	target.sources = target.addSource(target.sources, source)
 }
 
 func (target *BuildTarget) addSource(sources []BuildInput, source BuildInput) []BuildInput {
@@ -1388,10 +1393,10 @@ func (target *BuildTarget) addSecret(secrets []string, secret string) []string {
 // For example, C++ rules add sources tagged as "sources" and "headers" to distinguish
 // two conceptually different kinds of input.
 func (target *BuildTarget) AddNamedSource(name string, source BuildInput) {
-	if target.NamedSources == nil {
-		target.NamedSources = make(map[string][]BuildInput)
+	if target.namedSources == nil {
+		target.namedSources = make(map[string][]BuildInput)
 	}
-	target.NamedSources[name] = target.addSource(target.NamedSources[name], source)
+	target.namedSources[name] = target.addSource(target.namedSources[name], source)
 }
 
 // AddNamedSecret adds a secret to the target which is tagged with a particular name.
@@ -1405,7 +1410,7 @@ func (target *BuildTarget) AddNamedSecret(name string, secret string) {
 
 // AddTool adds a new tool to the target.
 func (target *BuildTarget) AddTool(tool BuildInput) {
-	target.Tools = append(target.Tools, tool)
+	target.tools = append(target.tools, tool)
 	if label, ok := tool.Label(); ok {
 		target.AddDependency(label)
 	}
@@ -1459,7 +1464,7 @@ func (target *BuildTarget) AllDebugTools() []BuildInput {
 
 // AddDatum adds a new item of data to the target.
 func (target *BuildTarget) AddDatum(datum BuildInput) {
-	target.Data = append(target.Data, datum)
+	target.data = append(target.data, datum)
 	if label, ok := datum.Label(); ok {
 		target.addDataDependency(label)
 	}
@@ -1467,10 +1472,10 @@ func (target *BuildTarget) AddDatum(datum BuildInput) {
 
 // AddNamedDatum adds a data file to the target which is tagged with a particular name.
 func (target *BuildTarget) AddNamedDatum(name string, datum BuildInput) {
-	if target.NamedData == nil {
-		target.NamedData = make(map[string][]BuildInput)
+	if target.namedData == nil {
+		target.namedData = make(map[string][]BuildInput)
 	}
-	target.NamedData[name] = append(target.NamedData[name], datum)
+	target.namedData[name] = append(target.namedData[name], datum)
 	if label, ok := datum.Label(); ok {
 		target.addDataDependency(label)
 	}
@@ -1554,10 +1559,10 @@ func (target *BuildTarget) AddNamedDebugTool(name string, tool BuildInput) {
 func (target *BuildTarget) AddCommand(config, command string) {
 	if target.Command != "" {
 		panic(fmt.Sprintf("Adding named command %s to %s, but it already has a general command set", config, target.Label))
-	} else if target.Commands == nil {
-		target.Commands = map[string]string{config: command}
+	} else if target.commands == nil {
+		target.commands = map[string]string{config: command}
 	} else {
-		target.Commands[config] = command
+		target.commands[config] = command
 	}
 }
 
@@ -1566,16 +1571,29 @@ func (target *BuildTarget) AddCommand(config, command string) {
 func (target *BuildTarget) AddTestCommand(config, command string) {
 	if target.Test.Command != "" {
 		panic(fmt.Sprintf("Adding named test command %s to %s, but it already has a general test command set", config, target.Label))
-	} else if target.Test.Commands == nil {
-		target.Test.Commands = map[string]string{config: command}
+	} else if target.Test.commands == nil {
+		target.Test.commands = map[string]string{config: command}
 	} else {
-		target.Test.Commands[config] = command
+		target.Test.commands[config] = command
 	}
 }
 
 // GetCommand returns the command we should use to build this target for the current config.
 func (target *BuildTarget) GetCommand(state *BuildState) string {
-	return target.getCommand(state, target.Commands, target.Command)
+	return target.getCommand(state, target.commands, target.Command)
+}
+
+// Commands returns the config-specific commands of this target, if it has any.
+func (target *BuildTarget) Commands() map[string]string {
+	return target.commands
+}
+
+// TestCommands returns the config-specific test commands of this target, if it has any.
+func (target *BuildTarget) TestCommands() map[string]string {
+	if target.Test == nil {
+		return nil
+	}
+	return target.Test.commands
 }
 
 // GetCommandConfig returns the command we should use to build this target for the given config.
@@ -1583,12 +1601,12 @@ func (target *BuildTarget) GetCommandConfig(config string) string {
 	if config == "" {
 		return target.Command
 	}
-	return target.Commands[config]
+	return target.commands[config]
 }
 
 // GetTestCommand returns the command we should use to test this target for the current config.
 func (target *BuildTarget) GetTestCommand(state *BuildState) string {
-	return target.getCommand(state, target.Test.Commands, target.Test.Command)
+	return target.getCommand(state, target.Test.commands, target.Test.Command)
 }
 
 func (target *BuildTarget) getCommand(state *BuildState, commands map[string]string, singleCommand string) string {
@@ -1637,10 +1655,10 @@ func (target *BuildTarget) AllBuildInputs() iter.Seq[BuildInput] {
 
 // AllSources returns all the sources of this rule.
 func (target *BuildTarget) AllSources() []BuildInput {
-	if target.NamedSources == nil {
-		return target.Sources
+	if target.namedSources == nil {
+		return target.sources
 	}
-	return combinedBuildInputs(target.Sources, target.NamedSources)
+	return combinedBuildInputs(target.sources, target.namedSources)
 }
 
 // combinedBuildInputs combines the unnamed inputs and the values of named inputs into one slice.
@@ -1703,11 +1721,16 @@ func (target *BuildTarget) HasAbsoluteSource(source string) bool {
 
 // AllData returns all the runtime data of this rule.
 func (target *BuildTarget) AllData() []BuildInput {
-	if target.NamedData == nil {
-		return target.Data
+	if target.namedData == nil {
+		return target.data
 	}
 
-	return combinedBuildInputs(target.Data, target.NamedData)
+	return combinedBuildInputs(target.data, target.namedData)
+}
+
+// NamedData returns the named runtime data of this rule.
+func (target *BuildTarget) NamedData() map[string][]BuildInput {
+	return target.namedData
 }
 
 // AllDebugData returns all the data for debugging this rule.
@@ -1740,9 +1763,9 @@ func (target *BuildTarget) DebugNamedData() map[string][]BuildInput {
 // AllTools returns all the tools for this rule in some canonical order.
 func (target *BuildTarget) AllTools() []BuildInput {
 	if target.namedTools == nil {
-		return target.Tools
+		return target.tools
 	}
-	return combinedBuildInputs(target.Tools, target.namedTools)
+	return combinedBuildInputs(target.tools, target.namedTools)
 }
 
 // ToolNames returns an ordered list of tool names.
@@ -1805,7 +1828,7 @@ func (target *BuildTarget) AddMaybeExportedDependency(dep BuildLabel, exported, 
 
 // IsTool returns true if the given build label is a tool used by this target.
 func (target *BuildTarget) IsTool(tool BuildLabel) bool {
-	if target.isTool(tool, target.Tools, target.namedTools) {
+	if target.isTool(tool, target.tools, target.namedTools) {
 		return true
 	} else if target.Test != nil && target.isTool(tool, target.Test.tools, target.Test.namedTools) {
 		return true
@@ -1892,7 +1915,7 @@ func (target *BuildTarget) AddEntryPoint(name, output string) {
 	if _, present := target.namedOutputs[name]; present {
 		panic(fmt.Sprintf("%v already has a named output named %v; entry points may not have the same name as a named output", target.Label, name))
 	}
-	if target.IsFilegroup && target.NamedSources[name] != nil {
+	if target.IsFilegroup && target.namedSources[name] != nil {
 		panic(fmt.Sprintf("%v already has a named source named %v; entry points may not have the same name as a named source on a filegroup", target.Label, name))
 	}
 	if _, exists := target.EntryPoints[name]; exists {
@@ -2115,7 +2138,7 @@ func (target *BuildTarget) SourceListFiles(graph *BuildGraph) iter.Seq[*SourceLi
 			}
 		}
 
-		for name, srcs := range target.NamedSources {
+		for name, srcs := range target.namedSources {
 			paths := target.SourcePaths(graph, srcs)
 			if !yield(&SourceListFile{
 				Dirname:  path.Join(sourceListFileDir, sourceListFileNamedDir),

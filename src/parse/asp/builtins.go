@@ -1420,9 +1420,9 @@ func getCommand(s *scope, args []pyObject) pyObject {
 	if config != "" {
 		return pyString(target.GetCommandConfig(config))
 	}
-	if len(target.Commands) > 0 {
+	if cmds := target.Commands(); len(cmds) > 0 {
 		commands := pyDict{}
-		for config, cmd := range target.Commands {
+		for config, cmd := range cmds {
 			commands[config] = pyString(cmd)
 		}
 		return commands

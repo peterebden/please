@@ -151,7 +151,7 @@ func createTarget(s *scope, args []pyObject) *core.BuildTarget {
 	// run-time dependencies.
 	target.RuntimeDependenciesFromSources = target.IsFilegroup || isTruthy(runtimeDepsFromSrcsBuildRuleArgIdx)
 	target.RuntimeDependenciesFromDependencies = isTruthy(runtimeDepsFromDepsBuildRuleArgIdx)
-	target.Command, target.Commands = decodeCommands(s, args[cmdBuildRuleArgIdx])
+	target.Command = decodeCommands(s, args[cmdBuildRuleArgIdx], target.AddCommand)
 	if test {
 		target.Test = new(core.TestFields)
 
@@ -173,7 +173,7 @@ func createTarget(s *scope, args []pyObject) *core.BuildTarget {
 			target.Test.Flakiness = 1
 		}
 		if testCmd != nil && testCmd != None {
-			target.Test.Command, target.Test.Commands = decodeCommands(s, args[testCMDBuildRuleArgIdx])
+			target.Test.Command = decodeCommands(s, args[testCMDBuildRuleArgIdx], target.AddTestCommand)
 		}
 		target.Test.Timeout = sizeAndTimeout(s, size, args[testTimeoutBuildRuleArgIdx], s.state.Config.Test.Timeout)
 		target.Test.Sandbox = isTruthy(testSandboxBuildRuleArgIdx)
@@ -190,7 +190,7 @@ func createTarget(s *scope, args []pyObject) *core.BuildTarget {
 
 	if s.state.Config.Build.Config == "dbg" {
 		target.Debug = new(core.DebugFields)
-		target.Debug.Command, _ = decodeCommands(s, args[debugCMDBuildRuleArgIdx])
+		target.Debug.Command = decodeCommands(s, args[debugCMDBuildRuleArgIdx], func(string, string) {}) // Config-specific debug commands are not supported
 	}
 	return target
 }
@@ -247,24 +247,22 @@ func mustSize(s *scope, name string) *core.Size {
 }
 
 // decodeCommands takes a Python object and returns it as a string and a map; only one will be set.
-func decodeCommands(s *scope, obj pyObject) (string, map[string]string) {
+func decodeCommands(s *scope, obj pyObject, add func(config, command string)) string {
 	if obj == nil || obj == None {
-		return "", nil
+		return ""
 	} else if cmd, ok := obj.(pyString); ok {
-		return strings.TrimSpace(string(cmd)), nil
+		return strings.TrimSpace(string(cmd))
 	}
 	cmds, ok := asDict(obj)
 	s.Assert(ok, "Unknown type for command [%s]", obj.Type())
-	// Have to convert all the keys too
-	m := make(map[string]string, len(cmds))
 	for k, v := range cmds {
 		if v != None {
 			sv, ok := v.(pyString)
 			s.Assert(ok, "Unknown type for command")
-			m[k] = strings.TrimSpace(string(sv))
+			add(k, strings.TrimSpace(string(sv)))
 		}
 	}
-	return "", m
+	return ""
 }
 
 // populateTarget sets the assorted attributes on a build target.

@@ -33,7 +33,7 @@ func listen(s *http.Server) net.Listener {
 func TestHeader(t *testing.T) {
 	state, target := newState("//pkg:header_test")
 	target.IsRemoteFile = true
-	target.Sources = []core.BuildInput{core.URLLabel("http://localhost:8080/header")}
+	target.AddSource(core.URLLabel("http://localhost:8080/header"))
 	target.AddOutput("header")
 	target.AddLabel("remote_file:header:foo:fooval")
 
@@ -53,7 +53,7 @@ func TestHeader(t *testing.T) {
 func TestSecretHeader(t *testing.T) {
 	state, target := newState("//pkg:header_test")
 	target.IsRemoteFile = true
-	target.Sources = []core.BuildInput{core.URLLabel("http://localhost:8080/header")}
+	target.AddSource(core.URLLabel("http://localhost:8080/header"))
 	target.AddOutput("header")
 	target.AddLabel("remote_file:secret_header:foo:~/secret")
 	target.AddLabel("remote_file:secret_header:bar:secret")
@@ -80,7 +80,7 @@ func TestSecretHeader(t *testing.T) {
 func TestBasicAuth(t *testing.T) {
 	state, target := newState("//pkg:header_test")
 	target.IsRemoteFile = true
-	target.Sources = []core.BuildInput{core.URLLabel("http://localhost:8080/header")}
+	target.AddSource(core.URLLabel("http://localhost:8080/header"))
 	target.AddOutput("header")
 	target.AddLabel("remote_file:username:foo")
 	target.AddLabel("remote_file:password_file:~/secret")
@@ -124,7 +124,7 @@ func TestAdditionalCACerts(t *testing.T) {
 
 	state, target := newState("//pkg:additional_ca_certs_test")
 	target.IsRemoteFile = true
-	target.Sources = []core.BuildInput{core.URLLabel(s.URL + "/file")}
+	target.AddSource(core.URLLabel(s.URL + "/file"))
 	target.AddOutput("file")
 
 	err = fetchRemoteFile(state, target)

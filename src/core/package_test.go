@@ -11,8 +11,8 @@ func TestRegisterOutput(t *testing.T) {
 	target1 := NewBuildTarget(ParseBuildLabel("//src/core:target1", ""))
 	target2 := NewBuildTarget(ParseBuildLabel("//src/core:target2", ""))
 	pkg := NewPackage("src/core")
-	target1.Sources = append(target1.Sources, FileLabel{File: "file1.go"})
-	target2.Sources = append(target2.Sources, FileLabel{File: "file2.go"})
+	target1.sources = append(target1.sources, FileLabel{File: "file1.go"})
+	target2.sources = append(target2.sources, FileLabel{File: "file2.go"})
 	target2.AddNamedSource("go", FileLabel{File: "file1.go"})
 
 	assert.NoError(t, pkg.RegisterOutput(state, "file1.go", target1))

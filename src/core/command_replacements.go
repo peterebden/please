@@ -240,7 +240,7 @@ func replaceWorkerSequence(state *BuildState, target *BuildTarget, in string, ru
 // sourcesOrTools returns either the tools of a target if runnable is true, otherwise its sources.
 func sourcesOrTools(target *BuildTarget, runnable bool) []BuildInput {
 	if runnable {
-		return target.Tools
+		return target.tools
 	}
 	return target.AllSources()
 }

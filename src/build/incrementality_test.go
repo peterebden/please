@@ -18,8 +18,8 @@ var KnownFields = map[string]bool{
 	"Label":                       true,
 	"dependencies":                true,
 	"Hashes":                      true,
-	"Sources":                     true,
-	"NamedSources":                true,
+	"sources":                     true,
+	"namedSources":                true,
 	"IsBinary":                    true,
 	"IsSubrepo":                   true,
 	"IsFilegroup":                 true,
@@ -27,7 +27,7 @@ var KnownFields = map[string]bool{
 	"FileContent":                 true,
 	"IsRemoteFile":                true,
 	"Command":                     true,
-	"Commands":                    true,
+	"commands":                    true,
 	"NeedsTransitiveDependencies": true,
 	"Local":                       true,
 	"SrcListFiles":                true,
@@ -44,7 +44,7 @@ var KnownFields = map[string]bool{
 	"namedOutputs":                true,
 	"Licences":                    true,
 	"Sandbox":                     true,
-	"Tools":                       true,
+	"tools":                       true,
 	"namedTools":                  true,
 	"Secrets":                     true,
 	"NamedSecrets":                true,
@@ -59,7 +59,7 @@ var KnownFields = map[string]bool{
 
 	// Contribute to the runtime hash
 	"Test.Sandbox":         true,
-	"Test.Commands":        true,
+	"Test.commands":        true,
 	"Test.Command":         true,
 	"Test.ArgsPlaceholder": true,
 	"Test.tools":           true,
@@ -85,8 +85,8 @@ var KnownFields = map[string]bool{
 	"runtimeDependencies":                 true,
 	"RuntimeDependenciesFromSources":      true,
 	"RuntimeDependenciesFromDependencies": true,
-	"Data":                                true,
-	"NamedData":                           true,
+	"data":                                true,
+	"namedData":                           true,
 	"ContainerSettings":                   true,
 
 	// These would ideally not contribute to the hash, but we need that at present

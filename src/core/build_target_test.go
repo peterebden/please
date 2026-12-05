@@ -181,7 +181,7 @@ func TestAddSource(t *testing.T) {
 	target.AddSource(ParseBuildLabel("//src/test/python:lib2", ""))
 	target.AddSource(ParseBuildLabel("//src/test/python:lib3", ""))
 	target.AddSource(ParseBuildLabel("//src/test/python:lib2", ""))
-	assert.Equal(t, 2, len(target.Sources))
+	assert.Equal(t, 2, len(target.sources))
 	assert.Equal(t, 2, len(slices.Collect(target.DeclaredDependencies())))
 }
 
@@ -230,7 +230,7 @@ func TestProvideFor(t *testing.T) {
 	// Now target4 has a data dependency on target2. It has the same requirement as target3 but
 	// it gets target2 instead of target1, because that's just how data deps work.
 	target4 := makeTarget1("//src/core:target4", "PUBLIC", target2)
-	target4.Data = append(target4.Data, target2.Label)
+	target4.data = append(target4.data, target2.Label)
 	target4.Requires = append(target4.Requires, "whatevs")
 	assert.Equal(t, []BuildLabel{target2.Label}, target2.ProvideFor(target4))
 }
@@ -262,7 +262,7 @@ func TestAddDatum(t *testing.T) {
 	target1 := makeTarget1("//src/core:target1", "PUBLIC")
 	target2 := makeTarget1("//src/core:target2", "PUBLIC")
 	target1.AddDatum(target2.Label)
-	assert.Equal(t, target1.Data, []BuildInput{target2.Label})
+	assert.Equal(t, target1.data, []BuildInput{target2.Label})
 	assert.True(t, target1.dependencies[0].Data)
 	// Now we add it as a dependency too, which unsets the data label
 	target1.AddMaybeExportedDependency(target2.Label, false, false, false, false)
@@ -354,7 +354,7 @@ func TestGetTestCommand(t *testing.T) {
 
 func TestHasSource(t *testing.T) {
 	target := makeTarget1("//src/core:target1", "")
-	target.Sources = append(target.Sources, FileLabel{File: "file1.go"})
+	target.sources = append(target.sources, FileLabel{File: "file1.go"})
 	target.AddNamedSource("wevs", FileLabel{File: "file2.go"})
 	assert.True(t, target.HasSource("file1.go"))
 	assert.True(t, target.HasSource("file2.go"))
@@ -363,7 +363,7 @@ func TestHasSource(t *testing.T) {
 
 func TestHasAbsoluteSource(t *testing.T) {
 	target := makeTarget1("//src/core:target1", "")
-	target.Sources = append(target.Sources, FileLabel{File: "file1.go"})
+	target.sources = append(target.sources, FileLabel{File: "file1.go"})
 	target.AddNamedSource("wevs", FileLabel{File: "file2.go"})
 	assert.False(t, target.HasSource("src/core/file1.go"))
 	assert.True(t, target.HasAbsoluteSource("src/core/file1.go"))
@@ -377,8 +377,8 @@ func TestAllSourcesNamed(t *testing.T) {
 	target.AddNamedSource("hdrs", FileLabel{File: "file.h"})
 
 	assert.ElementsMatch(t, []BuildInput{FileLabel{File: "file.c"}, FileLabel{File: "file.h"}}, target.AllSources())
-	assert.Equal(t, target.NamedSources["c"], []BuildInput{FileLabel{File: "file.c"}})
-	assert.Equal(t, target.NamedSources["hdrs"], []BuildInput{FileLabel{File: "file.h"}})
+	assert.Equal(t, target.namedSources["c"], []BuildInput{FileLabel{File: "file.c"}})
+	assert.Equal(t, target.namedSources["hdrs"], []BuildInput{FileLabel{File: "file.h"}})
 }
 
 func TestAllDataNamed(t *testing.T) {
@@ -387,8 +387,8 @@ func TestAllDataNamed(t *testing.T) {
 	target.AddNamedDatum("hdrs", FileLabel{File: "file.h"})
 
 	assert.ElementsMatch(t, []BuildInput{FileLabel{File: "file.c"}, FileLabel{File: "file.h"}}, target.AllData())
-	assert.Equal(t, target.NamedData["c"], []BuildInput{FileLabel{File: "file.c"}})
-	assert.Equal(t, target.NamedData["hdrs"], []BuildInput{FileLabel{File: "file.h"}})
+	assert.Equal(t, target.namedData["c"], []BuildInput{FileLabel{File: "file.c"}})
+	assert.Equal(t, target.namedData["hdrs"], []BuildInput{FileLabel{File: "file.h"}})
 }
 
 func TestToolPath(t *testing.T) {
@@ -670,7 +670,7 @@ func TestAddTool(t *testing.T) {
 	target1 := makeTarget1("//src/core:target1", "")
 	target2 := makeTarget1("//src/core:target2", "")
 	target1.AddTool(target2.Label)
-	assert.Equal(t, []BuildInput{target2.Label}, target1.Tools)
+	assert.Equal(t, []BuildInput{target2.Label}, target1.tools)
 	assert.True(t, target1.HasDependency(target2.Label))
 }
 
@@ -678,7 +678,7 @@ func TestAddNamedTool(t *testing.T) {
 	target1 := makeTarget1("//src/core:target1", "")
 	target2 := makeTarget1("//src/core:target2", "")
 	target1.AddNamedTool("test", target2.Label)
-	assert.Equal(t, 0, len(target1.Tools))
+	assert.Equal(t, 0, len(target1.tools))
 	assert.Equal(t, []BuildInput{target2.Label}, target1.NamedTools("test"))
 	assert.True(t, target1.HasDependency(target2.Label))
 }

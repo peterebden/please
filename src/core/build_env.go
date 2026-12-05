@@ -95,7 +95,7 @@ func BuildEnvironment(state *BuildState, target *BuildTarget, tmpDir string) Bui
 			env["SRC"] = sources[0]
 		}
 		// Named source groups if the target declared any.
-		for name, srcs := range target.NamedSources {
+		for name, srcs := range target.namedSources {
 			paths := target.SourcePaths(state.Graph, srcs)
 			// TODO(macripps): Quote these to prevent spaces from breaking everything (consider joining with NUL or sth?)
 			env["SRCS_"+strings.ToUpper(name)] = strings.Join(paths, " ")
@@ -237,7 +237,7 @@ func RuntimeEnvironment(state *BuildState, target *BuildTarget, abs, inTmpDir bo
 	env := TargetEnvironment(state, target)
 
 	// Data
-	env.Add(dataEnv(state, target.AllData(), target.NamedData, "", inTmpDir))
+	env.Add(dataEnv(state, target.AllData(), target.namedData, "", inTmpDir))
 
 	if target.IsTest() {
 		// Test tools

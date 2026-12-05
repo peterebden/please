@@ -33,7 +33,7 @@ func TestPrintOutput(t *testing.T) {
 	target.AddOutput("out1.go")
 	target.AddOutput("out2.go")
 	target.Command = "cp $SRCS $OUTS"
-	target.Tools = append(target.Tools, src("//tools:tool1"))
+	target.AddTool(src("//tools:tool1"))
 	target.IsBinary = true
 	s := testPrint(target)
 	expected := `  build_rule(
@@ -68,7 +68,7 @@ func TestPrintJSONOutput(t *testing.T) {
 	target.AddOutput("out1.go")
 	target.AddOutput("out2.go")
 	target.Command = "cp $SRCS $OUTS"
-	target.Tools = append(target.Tools, src("//tools:tool1"))
+	target.AddTool(src("//tools:tool1"))
 	target.IsBinary = true
 
 	valueMap := targetToValueMap(order, nil, target)
