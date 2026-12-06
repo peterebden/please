@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"iter"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -108,7 +109,7 @@ func BuildEnvironment(state *BuildState, target *BuildTarget, tmpDir string) Bui
 		env["OUTS_"+strings.ToUpper(name)] = strings.Join(outs, " ")
 	}
 	// Tools
-	env.Add(toolsEnv(state, target.AllTools(), target.namedTools, "", abs))
+	env.Add(toolsEnv(state, target.AllTools(), target.AllNamedTools(), "", abs))
 	// Secrets, again only if they declared any.
 	if len(target.Secrets) > 0 {
 		secrets := fs.ExpandHomePath(strings.Join(target.Secrets, ":"))
@@ -237,7 +238,7 @@ func RuntimeEnvironment(state *BuildState, target *BuildTarget, abs, inTmpDir bo
 	env := TargetEnvironment(state, target)
 
 	// Data
-	env.Add(dataEnv(state, target.AllData(), target.namedData, "", inTmpDir))
+	env.Add(dataEnv(state, target.AllData(), target.NamedData(), "", inTmpDir))
 
 	if target.IsTest() {
 		// Test tools
@@ -249,7 +250,7 @@ func RuntimeEnvironment(state *BuildState, target *BuildTarget, abs, inTmpDir bo
 		// Debug data
 		env.Add(dataEnv(state, target.AllDebugData(), target.DebugNamedData(), prefix, inTmpDir))
 		// Debug tools
-		env.Add(toolsEnv(state, target.AllDebugTools(), target.Debug.namedTools, prefix, abs))
+		env.Add(toolsEnv(state, target.AllDebugTools(), target.DebugNamedTools(), prefix, abs))
 	}
 
 	return env
@@ -265,7 +266,7 @@ func resolveOut(out string, dir string, sandbox bool) string {
 }
 
 // Creates tool-related env variables
-func toolsEnv(state *BuildState, allTools []BuildInput, namedTools map[string][]BuildInput, prefix string, abs bool) BuildEnv {
+func toolsEnv(state *BuildState, allTools []BuildInput, namedTools iter.Seq2[string, []BuildInput], prefix string, abs bool) BuildEnv {
 	env := BuildEnv{
 		prefix + "TOOLS": strings.Join(toolPaths(state, allTools, abs), " "),
 	}
@@ -279,7 +280,7 @@ func toolsEnv(state *BuildState, allTools []BuildInput, namedTools map[string][]
 }
 
 // Creates data-related env variables
-func dataEnv(state *BuildState, allData []BuildInput, namedData map[string][]BuildInput, prefix string, inTmpDir bool) BuildEnv {
+func dataEnv(state *BuildState, allData []BuildInput, namedData iter.Seq2[string, []BuildInput], prefix string, inTmpDir bool) BuildEnv {
 	env := BuildEnv{
 		prefix + "DATA": strings.Join(runtimeDataPaths(state.Graph, allData, !inTmpDir), " "),
 	}

@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"iter"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -833,9 +834,9 @@ func (target *BuildTarget) DeclaredOutputNames() []string {
 	return ret
 }
 
-// NamedSources returns the named sources of this target.
-func (target *BuildTarget) NamedSources() map[string][]BuildInput {
-	return target.namedSources
+// NamedSources returns an iterator over the named sources of this target.
+func (target *BuildTarget) NamedSources() iter.Seq2[string, []BuildInput] {
+	return maps.All(target.namedSources)
 }
 
 // DeclaredNamedSources returns the named sources from this target's original declaration.
@@ -1446,9 +1447,12 @@ func (target *BuildTarget) AllTestTools() []BuildInput {
 	return combinedBuildInputs(target.Test.tools, target.Test.namedTools)
 }
 
-// NamedTestTools returns all named test tools
-func (target *BuildTarget) NamedTestTools() map[string][]BuildInput {
-	return target.Test.namedTools
+// NamedTestTools returns an iterator over all named test tools.
+func (target *BuildTarget) NamedTestTools() iter.Seq2[string, []BuildInput] {
+	if target.Test == nil {
+		return emptySeq2[string, []BuildInput]
+	}
+	return maps.All(target.Test.namedTools)
 }
 
 // AllDebugTools returns all the debug tool paths for this rule.
@@ -1583,17 +1587,17 @@ func (target *BuildTarget) GetCommand(state *BuildState) string {
 	return target.getCommand(state, target.commands, target.Command)
 }
 
-// Commands returns the config-specific commands of this target, if it has any.
-func (target *BuildTarget) Commands() map[string]string {
-	return target.commands
+// Commands returns an iterator over the config-specific commands of this target, if it has any.
+func (target *BuildTarget) Commands() iter.Seq2[string, string] {
+	return maps.All(target.commands)
 }
 
-// TestCommands returns the config-specific test commands of this target, if it has any.
-func (target *BuildTarget) TestCommands() map[string]string {
+// TestCommands returns an iterator over the config-specific test commands of this target, if it has any.
+func (target *BuildTarget) TestCommands() iter.Seq2[string, string] {
 	if target.Test == nil {
-		return nil
+		return emptySeq2[string, string]
 	}
-	return target.Test.commands
+	return maps.All(target.Test.commands)
 }
 
 // GetCommandConfig returns the command we should use to build this target for the given config.
@@ -1728,9 +1732,9 @@ func (target *BuildTarget) AllData() []BuildInput {
 	return combinedBuildInputs(target.data, target.namedData)
 }
 
-// NamedData returns the named runtime data of this rule.
-func (target *BuildTarget) NamedData() map[string][]BuildInput {
-	return target.namedData
+// NamedData returns an iterator over the named runtime data of this rule.
+func (target *BuildTarget) NamedData() iter.Seq2[string, []BuildInput] {
+	return maps.All(target.namedData)
 }
 
 // AllDebugData returns all the data for debugging this rule.
@@ -1752,12 +1756,12 @@ func (target *BuildTarget) DebugData() []BuildInput {
 	return target.Debug.data
 }
 
-// DebugNamedData returns named data for debugging this rule.
-func (target *BuildTarget) DebugNamedData() map[string][]BuildInput {
+// DebugNamedData returns an iterator over named data for debugging this rule.
+func (target *BuildTarget) DebugNamedData() iter.Seq2[string, []BuildInput] {
 	if target.Debug == nil {
-		return nil
+		return emptySeq2[string, []BuildInput]
 	}
-	return target.Debug.namedData
+	return maps.All(target.Debug.namedData)
 }
 
 // AllTools returns all the tools for this rule in some canonical order.
@@ -1783,9 +1787,21 @@ func (target *BuildTarget) NamedTools(name string) []BuildInput {
 	return target.namedTools[name]
 }
 
-func (target *BuildTarget) AllNamedTools() map[string][]BuildInput {
-	return target.namedTools
+// AllNamedTools returns an iterator over all the named tools of this rule.
+func (target *BuildTarget) AllNamedTools() iter.Seq2[string, []BuildInput] {
+	return maps.All(target.namedTools)
 }
+
+// DebugNamedTools returns an iterator over the named tools for debugging this rule.
+func (target *BuildTarget) DebugNamedTools() iter.Seq2[string, []BuildInput] {
+	if target.Debug == nil {
+		return emptySeq2[string, []BuildInput]
+	}
+	return maps.All(target.Debug.namedTools)
+}
+
+// emptySeq2 is an iterator that yields nothing.
+func emptySeq2[K, V any](yield func(K, V) bool) {}
 
 // AddDependency adds a dependency to this target. It deduplicates against any existing deps.
 func (target *BuildTarget) AddDependency(dep BuildLabel) {

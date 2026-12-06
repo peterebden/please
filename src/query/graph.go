@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"iter"
 	"os"
 	"path/filepath"
 	"sync"
@@ -187,16 +188,16 @@ func makeJSONTarget(state *core.BuildState, target *core.BuildTarget) JSONTarget
 
 // makeJSONInputField takes a named and unnamed field (e.g. srcs or tools) and returns an
 // appropriate representation.
-func makeJSONInputField(graph *core.BuildGraph, unnamed []string, named map[string][]core.BuildInput) interface{} {
-	if len(named) == 0 {
+func makeJSONInputField(graph *core.BuildGraph, unnamed []string, named iter.Seq2[string, []core.BuildInput]) interface{} {
+	namedInputs := map[string][]string{}
+	for name, srcs := range named {
+		namedInputs[name] = buildInputsToStrings(graph, srcs)
+	}
+	if len(namedInputs) == 0 {
 		if len(unnamed) == 0 {
 			return nil
 		}
 		return unnamed
-	}
-	namedInputs := make(map[string][]string, len(named))
-	for name, srcs := range named {
-		namedInputs[name] = buildInputsToStrings(graph, srcs)
 	}
 	return namedInputs
 }

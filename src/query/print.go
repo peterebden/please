@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"reflect"
 	"slices"
@@ -150,25 +151,25 @@ func specialFields() specialFieldsMap {
 			return target.Visibility
 		},
 		"tools": func(target *core.BuildTarget) interface{} {
-			if tools := target.AllNamedTools(); len(tools) > 0 {
+			if tools := maps.Collect(target.AllNamedTools()); len(tools) > 0 {
 				return tools
 			}
 			return target.AllTools()
 		},
 		"test_tools": func(target *core.BuildTarget) interface{} {
-			if tools := target.NamedTestTools(); len(tools) > 0 {
+			if tools := maps.Collect(target.NamedTestTools()); len(tools) > 0 {
 				return tools
 			}
 			return target.AllTestTools()
 		},
 		"cmd": func(target *core.BuildTarget) interface{} {
-			if cmds := target.Commands(); len(cmds) > 0 {
+			if cmds := maps.Collect(target.Commands()); len(cmds) > 0 {
 				return cmds
 			}
 			return target.Command
 		},
 		"test_cmd": func(target *core.BuildTarget) interface{} {
-			if cmds := target.TestCommands(); len(cmds) > 0 {
+			if cmds := maps.Collect(target.TestCommands()); len(cmds) > 0 {
 				return cmds
 			} else if target.Test != nil {
 				return target.Test.Command
@@ -176,13 +177,13 @@ func specialFields() specialFieldsMap {
 			return ""
 		},
 		"srcs": func(target *core.BuildTarget) interface{} {
-			if srcs := target.NamedSources(); len(srcs) > 0 {
+			if srcs := maps.Collect(target.NamedSources()); len(srcs) > 0 {
 				return srcs
 			}
 			return target.AllSources()
 		},
 		"data": func(target *core.BuildTarget) interface{} {
-			if data := target.NamedData(); len(data) > 0 {
+			if data := maps.Collect(target.NamedData()); len(data) > 0 {
 				return data
 			}
 			return target.AllData()
